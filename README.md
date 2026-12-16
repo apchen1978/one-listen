@@ -36,6 +36,10 @@ The spent state and the "that was the only time" card say you can give someone a
 - The footnote, kicker and dim lines were below 4.5:1 against the dark room (the footnote was 2.0:1); the three quiet tokens are now 4.6–6.8:1.
 - `prefers-reduced-motion` also removes the canvas and text fades, not just the wave.
 
+## Back to the portfolio
+
+A small link at the top left returns to the Garage on paulstradecraft.com, in the language you are reading (`?lang=zh#garage` / `?lang=en#garage`). The favicon is an inline SVG (the warm thread) so the browser never asks for a missing `favicon.ico`.
+
 ## Limitation
 
 The one-listen constraint is browser-local. Clearing site data resets it. It is not DRM, not secure scarcity, and not cross-device enforcement. Sharing the link gives someone a fresh listen on *their* browser; it does not reset yours.
