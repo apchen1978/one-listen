@@ -1,0 +1,11 @@
+{
+    "private":  true,
+    "devDependencies":  {
+                            "@playwright/test":  "1.64.0"
+                        },
+    "name":  "one-listen",
+    "type":  "module",
+    "scripts":  {
+                    "test":  "playwright test"
+                }
+}
