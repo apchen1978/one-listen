@@ -172,6 +172,21 @@ test("if the clipboard is blocked the link is shown to copy by hand", async ({ p
   await expect(copied).toHaveClass(/manual/);
 });
 
+test("the page links back to the portfolio Garage in the current language, with an inline SVG favicon", async ({ page }) => {
+  const requests = [];
+  page.on("request", (req) => requests.push(req.url()));
+  await page.goto(base + "/");
+  await expect(page.locator("#backLink")).toHaveAttribute("href", "https://paulstradecraft.com/?lang=zh#garage");
+  await expect(page.locator("#backLink")).toContainText("回 Paul's Tradecraft 作品集");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /^data:image\/svg\+xml,/);
+  await expect(page.locator("#backLink")).toBeVisible();
+  await page.locator("#langEn").click();
+  await expect(page.locator("#backLink")).toHaveAttribute("href", "https://paulstradecraft.com/?lang=en#garage");
+  await expect(page.locator("#backLink")).toContainText("Back to Paul's Tradecraft portfolio");
+  // the inline icon means no request for a missing favicon.ico
+  expect(requests.filter((u) => /favicon/.test(u))).toEqual([]);
+});
+
 test("focus stays on the language buttons when the toggle is used", async ({ page }) => {
   await page.goto(base + "/");
   await page.locator("#langEn").click();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>One Listen — 只聽一次</title>
 <meta name="description" id="metaDesc" content="One Listen：一首只能聽一次的歌。由瀏覽器即時生成，播完就鎖上。" />
-<link rel="icon" href="data:," />
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2317120e'/%3E%3Cpath%20d='M6%2021c4-8%208%204%2012-2s6-1%208-5'%20fill='none'%20stroke='%23e8b45a'%20stroke-width='2.4'%20stroke-linecap='round'/%3E%3Ccircle%20cx='25'%20cy='13'%20r='3'%20fill='%23ffd9a0'/%3E%3C/svg%3E" />
 <style>
   :root {
     --room: #17120e;
@@ -91,6 +91,16 @@
 
   .note { position: fixed; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: var(--note); padding: 0 20px; }
 
+
+  .back-link {
+    position: fixed; top: 16px; left: 16px; z-index: 5; padding: 6px 4px;
+    font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--dim); text-decoration: none;
+    border-radius: 4px; transition: color .2s ease;
+  }
+  .back-link:hover { color: var(--bone); text-decoration: underline; text-underline-offset: 3px; }
+  .back-link:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  @media (max-width: 420px) { .back-link { font-size: 10.5px; } }
+
   @media (prefers-reduced-motion: reduce) {
     canvas, canvas.on, canvas.fading { transition: none; }
     .after, .after.on { transition: none; }
@@ -99,6 +109,7 @@
 </style>
 </head>
 <body>
+<a class="back-link" id="backLink" href="https://paulstradecraft.com/?lang=zh#garage">← 回 Paul's Tradecraft 作品集</a>
 <div class="lang" role="group" aria-label="語言">
   <button id="langZh" type="button" aria-pressed="true">繁中</button>
   <button id="langEn" type="button" aria-pressed="false">EN</button>
@@ -150,7 +161,8 @@
       copied: "連結已複製，傳給那個人吧。",
       shareManual: "複製這個連結傳給別人：",
       note: "示範作品 · 在這一頁即時作曲，不是錄音 · 你的「一次」只記在這個瀏覽器",
-      langAria: "語言"
+      langAria: "語言",
+      back: "← 回 Paul's Tradecraft 作品集"
     },
     en: {
       htmlLang: "en",
@@ -174,7 +186,8 @@
       copied: "Link copied — send it to someone.",
       shareManual: "Copy this link and send it on: ",
       note: "Demo piece · composed live on this page, not a recording · your one listen is kept in this browser only",
-      langAria: "Language"
+      langAria: "Language",
+      back: "← Back to Paul's Tradecraft portfolio"
     }
   };
 
@@ -200,6 +213,8 @@
     $("langZh").setAttribute("aria-pressed", String(lang === "zh"));
     $("langEn").setAttribute("aria-pressed", String(lang === "en"));
     document.querySelector(".lang").setAttribute("aria-label", t.langAria);
+    $("backLink").textContent = t.back;
+    $("backLink").href = "https://paulstradecraft.com/?lang=" + lang + "#garage";
   }
 
   // ---- state -------------------------------------------------------
