@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>One Listen</title>
+<title>One Listen — 只聽一次</title>
+<meta name="description" id="metaDesc" content="One Listen：一首只能聽一次的歌。由瀏覽器即時生成，播完就鎖上。" />
 <link rel="icon" href="data:," />
 <style>
   :root {
@@ -12,8 +13,9 @@
     --warm: #e8b45a;
     --warm-2: #ffd9a0;
     --bone: #efe6d8;
-    --dim: #9c8f7e;
-    --dimmer: #6d6355;
+    --dim: #a99b87;
+    --dimmer: #8f8270;
+    --note: #958875;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -22,15 +24,34 @@
     color: var(--bone); font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden;
   }
+  html[lang="zh-Hant"] body { font-family: system-ui, -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  html[lang="zh-Hant"] h1, html[lang="zh-Hant"] .lede, html[lang="zh-Hant"] .after .big { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", ui-serif, Georgia, serif; letter-spacing: 0; }
   .wrap {
     min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 40px 22px; text-align: center; position: relative;
+    padding: 72px 22px 64px; text-align: center; position: relative;
   }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
   canvas.on { opacity: 1; }
   canvas.fading { opacity: 0; transition: opacity 3.2s ease; }
 
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  .lang {
+    position: fixed; top: 16px; right: 16px; z-index: 5; display: flex; gap: 2px;
+    border: 1px solid rgba(239, 230, 216, 0.2); border-radius: 999px; padding: 2px;
+    background: rgba(23, 18, 14, 0.6); backdrop-filter: blur(6px);
+  }
+  .lang button {
+    font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--dim);
+    background: transparent; border: 0; border-radius: 999px; padding: 5px 11px; cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease;
+  }
+  .lang button:hover { color: var(--bone); }
+  .lang button[aria-pressed="true"] { color: var(--room); background: var(--bone); }
+  .lang button:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+
   .inner { position: relative; z-index: 2; max-width: 560px; }
+  .inner:focus { outline: none; }
   .kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--dimmer); margin: 0 0 22px; }
   h1 {
     font-family: ui-serif, Georgia, "Times New Roman", serif;
@@ -58,23 +79,38 @@
   .after .small { font-size: 14.5px; color: var(--warm-2); margin: 0 0 8px; }
   .after .tiny { font-size: 13px; color: var(--dim); margin: 0; }
   .gone { font-size: 13px; color: var(--dimmer); margin-top: 28px; }
-  .note { position: fixed; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: #4e463c; padding: 0 20px; }
+
+  .share-row { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 30px; }
+  .btn.share {
+    margin-top: 0; font-size: 13px; padding: 11px 24px; color: var(--bone);
+    border-color: rgba(239, 230, 216, 0.28);
+  }
+  .btn.share:hover { background: rgba(239, 230, 216, 0.08); border-color: rgba(239, 230, 216, 0.6); }
+  .copied { min-height: 1.4em; margin: 0; font-size: 12px; color: var(--warm-2); }
+  .copied.manual { color: var(--dim); word-break: break-all; max-width: 30em; user-select: all; }
+
+  .note { position: fixed; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: var(--note); padding: 0 20px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    canvas, canvas.on, canvas.fading { transition: none; }
+    .after, .after.on { transition: none; }
+    .btn { transition: none; }
+  }
 </style>
 </head>
 <body>
+<div class="lang" role="group" aria-label="語言">
+  <button id="langZh" type="button" aria-pressed="true">繁中</button>
+  <button id="langEn" type="button" aria-pressed="false">EN</button>
+</div>
 <canvas id="c" aria-hidden="true"></canvas>
 
 <div class="wrap">
-  <div class="inner" id="inner">
-    <p class="kicker">one listen</p>
-    <h1>One Listen</h1>
-    <p class="lede">A song that plays once.</p>
-    <p class="sub">This one was made for you just now. Press play and it will play. When it ends, it will not play again.</p>
-    <button class="btn" id="play">Play it once</button>
-  </div>
+  <div class="inner" id="inner" tabindex="-1"></div>
 </div>
 
-<p class="note">Demo piece · composed live on this page, not a recording · your one listen is kept in this browser only</p>
+<p class="note" id="note"></p>
+<p class="sr" id="announce" role="status" aria-live="polite"></p>
 
 <script>
   /* ------------------------------------------------------------------
@@ -82,11 +118,89 @@
      The piece is generated deterministically from a per-visitor seed,
      played through Web Audio, and then locked. Nothing here is a record
      of anything real; it is an invention, not evidence.
+     Bilingual (繁中 / EN, ?lang=zh|en), with a way to pass a listen on.
   ------------------------------------------------------------------ */
 
   const DUR = 28;            // seconds
   const KEY_STORE = "oneListen.v1";
+  const LANG_KEY = "oneListen.lang.v1";
   const $ = id => document.getElementById(id);
+
+  // ---- copy -------------------------------------------------------------
+  const COPY = {
+    zh: {
+      htmlLang: "zh-Hant",
+      title: "One Listen — 只聽一次",
+      desc: "One Listen：一首只能聽一次的歌。由瀏覽器即時生成，播完就鎖上。",
+      kicker: "one listen", h1: "One Listen",
+      lede: "一首只能聽一次的歌。",
+      sub: "這一首是剛剛為你做的，全長 {n} 秒。按下播放，它會為你響一次；播完，就不會再播了。",
+      play: "聽這一次",
+      playing: "正在播放 — 僅此一次",
+      errorLede: "這個瀏覽器沒辦法播放。",
+      errorSub: "你的「一次」沒有被用掉。換個瀏覽器或裝置再試一次。",
+      retry: "再試一次",
+      lockedLede: "你已經用掉了這一次。",
+      lockedSub: "它響過了，不會再回來——就是這樣，不是我們能放寬的規則。",
+      gone: "你可以把一次機會讓給別人。",
+      afterBig: "那是唯一的一次。",
+      afterSmall: "不會有別人聽到這一首。",
+      afterTiny: "你可以把一次機會讓給別人。",
+      share: "把連結傳給別人",
+      copied: "連結已複製，傳給那個人吧。",
+      shareManual: "複製這個連結傳給別人：",
+      note: "示範作品 · 在這一頁即時作曲，不是錄音 · 你的「一次」只記在這個瀏覽器",
+      langAria: "語言"
+    },
+    en: {
+      htmlLang: "en",
+      title: "One Listen",
+      desc: "One Listen: a song that plays once. Composed live in the browser, then locked.",
+      kicker: "one listen", h1: "One Listen",
+      lede: "A song that plays once.",
+      sub: "This one was made for you just now. It lasts {n} seconds. Press play and it will play; when it ends, it will not play again.",
+      play: "Play it once",
+      playing: "playing — once",
+      errorLede: "This browser cannot play it.",
+      errorSub: "Your listen was not spent. Try another browser or device.",
+      retry: "Try again",
+      lockedLede: "You already used your listen.",
+      lockedSub: "It played once. It is not coming back — that is the whole of it, not a rule we could relax.",
+      gone: "You can give someone else one of their own.",
+      afterBig: "That was the only time.",
+      afterSmall: "Nobody else will hear this one.",
+      afterTiny: "You can give someone one listen of their own.",
+      share: "Give someone a listen",
+      copied: "Link copied — send it to someone.",
+      shareManual: "Copy this link and send it on: ",
+      note: "Demo piece · composed live on this page, not a recording · your one listen is kept in this browser only",
+      langAria: "Language"
+    }
+  };
+
+  // ---- language: ?lang= wins, then the visitor's last choice, then 繁中 ----
+  let lang = (function () {
+    try {
+      const q = new URLSearchParams(location.search).get("lang");
+      if (q === "en" || q === "zh") return q;
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === "en" || saved === "zh") return saved;
+    } catch (e) {}
+    return "zh";
+  })();
+
+  function applyLang() {
+    const t = COPY[lang];
+    document.documentElement.lang = t.htmlLang;
+    document.title = t.title;
+    const md = $("metaDesc");
+    if (md) md.setAttribute("content", t.desc);
+    $("note").textContent = t.note;
+    $("announce").textContent = "";
+    $("langZh").setAttribute("aria-pressed", String(lang === "zh"));
+    $("langEn").setAttribute("aria-pressed", String(lang === "en"));
+    document.querySelector(".lang").setAttribute("aria-label", t.langAria);
+  }
 
   // ---- state -------------------------------------------------------
   let state;
@@ -144,7 +258,9 @@
   }
 
   function buildAudio() {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) throw new Error("no Web Audio");
+    ctx = new AudioCtor();
     master = ctx.createGain();
     master.gain.value = 0.0001;
 
@@ -255,18 +371,78 @@
 
   // ---- the experience ---------------------------------------------
   const inner = $("inner");
+  let view = "start"; // start | playing | after | locked | error
 
-  function locked() {
-    inner.innerHTML =
-      '<p class="kicker">one listen</p>' +
-      '<h1>One Listen</h1>' +
-      '<p class="lede">You already used your listen.</p>' +
-      '<p class="sub">It played once. It is not coming back — that is the whole of it, not a rule we could relax.</p>' +
-      '<p class="gone">You can give someone else one of their own.</p>';
+  const announce = (msg) => { const a = $("announce"); if (a) a.textContent = msg || ""; };
+
+  function shareMarkup(t) {
+    return '<div class="share-row"><button class="btn share" id="share" type="button">' + t.share + '</button>' +
+      '<p class="copied" id="copied" role="status" aria-live="polite"></p></div>';
+  }
+
+  function render(instant) {
+    const t = COPY[lang];
+
+    if (view === "playing") {
+      inner.innerHTML = '<p class="kicker">' + t.kicker + '</p><p class="playing">' + t.playing + '</p>';
+      return;
+    }
+
+    if (view === "after") {
+      inner.innerHTML = '<p class="kicker">' + t.kicker + '</p>';
+      const card = document.createElement("div");
+      card.className = "after" + (instant ? " on" : "");
+      card.innerHTML =
+        '<p class="big">' + t.afterBig + '</p>' +
+        '<p class="small">' + t.afterSmall + '</p>' +
+        '<p class="tiny">' + t.afterTiny + '</p>' +
+        shareMarkup(t);
+      inner.appendChild(card);
+      wire(inner);
+      if (!instant) requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("on")));
+      return;
+    }
+
+    const head = '<p class="kicker">' + t.kicker + '</p><h1>' + t.h1 + '</h1>';
+
+    if (view === "locked") {
+      inner.innerHTML = head +
+        '<p class="lede">' + t.lockedLede + '</p>' +
+        '<p class="sub">' + t.lockedSub + '</p>' +
+        '<p class="gone">' + t.gone + '</p>' +
+        shareMarkup(t);
+      wire(inner);
+      return;
+    }
+
+    if (view === "error") {
+      inner.innerHTML = '<p class="kicker">' + t.kicker + '</p>' +
+        '<p class="lede">' + t.errorLede + '</p>' +
+        '<p class="sub">' + t.errorSub + '</p>' +
+        '<button class="btn" id="retry" type="button">' + t.retry + '</button>';
+      wire(inner);
+      return;
+    }
+
+    // start
+    inner.innerHTML = head +
+      '<p class="lede">' + t.lede + '</p>' +
+      '<p class="sub">' + t.sub.replace("{n}", DUR) + '</p>' +
+      '<button class="btn" id="play" type="button">' + t.play + '</button>';
+    wire(inner);
+  }
+
+  function wire(root) {
+    const playBtn = root.querySelector("#play");
+    if (playBtn) playBtn.addEventListener("click", play);
+    const retry = root.querySelector("#retry");
+    if (retry) retry.addEventListener("click", play);
+    const shareBtn = root.querySelector("#share");
+    if (shareBtn) shareBtn.addEventListener("click", share);
   }
 
   function play() {
-    if (state.used) { locked(); return; }
+    if (state.used) { view = "locked"; render(true); return; }
 
     // Guard: never spend the listen if the browser cannot actually play it.
     try {
@@ -274,16 +450,18 @@
       if (ctx.state === "suspended") ctx.resume();
       schedule();
     } catch (err) {
-      inner.innerHTML =
-        '<p class="kicker">one listen</p>' +
-        '<p class="lede">This browser cannot play it.</p>' +
-        '<p class="sub">Your listen was not spent. Try another browser or device.</p>';
+      view = "error";
+      render();
+      announce(COPY[lang].errorLede + " " + COPY[lang].errorSub);
+      inner.focus({ preventScroll: true });
       return;
     }
 
     state.used = true; save();
-
-    inner.innerHTML = '<p class="kicker">one listen</p><p class="playing">playing — once</p>';
+    view = "playing";
+    render();
+    announce(COPY[lang].playing);
+    inner.focus({ preventScroll: true });
     cv.classList.add("on");
 
     const t0ms = performance.now() + 250; // matches the audio start offset
@@ -301,22 +479,86 @@
     drawThread(1);
     cv.classList.remove("on");
     cv.classList.add("fading");
-
-    const card = document.createElement("div");
-    card.className = "after";
-    card.innerHTML =
-      '<p class="big">That was the only time.</p>' +
-      '<p class="small">Nobody else will hear this one.</p>' +
-      '<p class="tiny">You can give someone one listen of their own.</p>';
-    inner.innerHTML = '<p class="kicker">one listen</p>';
-    inner.appendChild(card);
-
-    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("on")));
+    view = "after";
+    render();
+    announce(COPY[lang].afterBig + " " + COPY[lang].afterSmall);
+    inner.focus({ preventScroll: true });
     setTimeout(() => { cx.clearRect(0, 0, W, H); cv.classList.remove("fading"); }, 3600);
   }
 
-  $("play").addEventListener("click", play);
-  if (state.used) locked();
+  // Copy the link (or hand it to the OS share sheet on a phone) so the line
+  // "you can give someone else one of their own" has something to click.
+  let shareTimer = 0;
+  function share() {
+    const t = COPY[lang];
+    const url = location.href.split("#")[0];
+    const copied = $("copied");
+    const say = (ok) => {
+      if (!copied) return;
+      copied.classList.toggle("manual", !ok);
+      if (ok) {
+        copied.textContent = t.copied;
+      } else {
+        copied.textContent = t.shareManual;
+        const span = document.createElement("span");
+        span.textContent = url;
+        copied.appendChild(span);
+      }
+      announce(copied.textContent);
+      clearTimeout(shareTimer);
+      shareTimer = setTimeout(() => {
+        if (!copied) return;
+        if (!ok) return; // keep a manual link on screen for the visitor to copy
+        copied.textContent = "";
+      }, 6000);
+    };
+
+    if (navigator.share && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "")) {
+      navigator.share({ title: t.title, text: t.lede, url: url }).then(
+        () => {},
+        (e) => { if (!e || e.name !== "AbortError") say(false); }
+      );
+      return;
+    }
+
+    const fallback = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        say(ok);
+      } catch (e) { say(false); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => say(true), fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function setLang(next) {
+    if (next !== "zh" && next !== "en") return;
+    if (next === lang) return;
+    lang = next;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyLang();
+    render(true);
+    if (view === "after") announce(COPY[lang].afterBig + " " + COPY[lang].afterSmall);
+  }
+
+  $("langZh").addEventListener("click", () => setLang("zh"));
+  $("langEn").addEventListener("click", () => setLang("en"));
+
+  applyLang();
+  if (state.used) view = "locked";
+  render();
 </script>
 </body>
 </html>
