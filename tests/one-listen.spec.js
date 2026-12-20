@@ -26,7 +26,7 @@ test.afterAll(async () => {
   await new Promise((done) => server.close(done));
 });
 
-// Let the 28 s piece finish in about a second: every read of performance.now() runs faster.
+// Let the 35 s piece finish in about a second: every read of performance.now() runs faster.
 // The UI's progress and finish both come from performance.now(), so nothing else has to change.
 const FAST_TIME = 30;
 async function fastTime(page) {
@@ -52,7 +52,7 @@ test("opens in Traditional Chinese by default, ?lang=en opens English", async ({
   await expect(page.locator("h1")).toHaveText("One Listen");
   await expect(page.locator(".lede")).toHaveText("一首只能聽一次的歌。");
   await expect(page.locator("#play")).toHaveText("聽這一次");
-  await expect(page.locator(".sub")).toContainText("全長 28 秒");
+  await expect(page.locator(".sub")).toContainText("全長 35 秒");
   await expect(page.locator(".note")).toContainText("你的「一次」只記在這個瀏覽器");
   await expect(page).toHaveTitle("One Listen — 只聽一次");
   expect(problems).toEqual([]);
@@ -61,7 +61,7 @@ test("opens in Traditional Chinese by default, ?lang=en opens English", async ({
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator(".lede")).toHaveText("A song that plays once.");
   await expect(page.locator("#play")).toHaveText("Play it once");
-  await expect(page.locator(".sub")).toContainText("28 seconds");
+  await expect(page.locator(".sub")).toContainText("35 seconds");
   await expect(page.locator(".note")).toContainText("kept in this browser only");
   await expect(page).toHaveTitle("One Listen");
 });
@@ -99,7 +99,7 @@ test("pressing play spends the listen, announces playing, then lands on the afte
   // the announcement region carries the state change and focus moved off the removed button
   await expect(page.locator("#announce")).toHaveText("正在播放 — 僅此一次");
   await expect(page.locator(".after .big")).toHaveText("那是唯一的一次。", { timeout: 8000 });
-  await expect(page.locator(".after .small")).toHaveText("不會有別人聽到這一首。");
+  await expect(page.locator(".after .small")).toHaveText("你還記得最後一個音嗎？");
   await expect(page.locator("#share")).toBeVisible();
   await expect(page.locator("#announce")).toContainText("那是唯一的一次。");
   expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).toBe("inner");

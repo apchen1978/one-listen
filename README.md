@@ -10,7 +10,8 @@ The moment is not the music. It is the hesitation before pressing Play, when the
 
 ## How the one-shot works
 
-- Web Audio generates a 28-second piece in the browser from a per-visitor seed. Nothing is recorded or streamed.
+- Web Audio generates a 35-second piece in the browser from a per-visitor seed, including a seven-second closing answer. Nothing is recorded or streamed.
+- Only the lead feeds the extra four-second room and four alternating, progressively darker echoes.
 - `localStorage` records that the listen was spent, so reloading shows the spent state.
 - The listen is not spent if the browser cannot start audio.
 - `prefers-reduced-motion` is respected: the thread advances without the wave.
