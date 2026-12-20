@@ -8,14 +8,14 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2317120e'/%3E%3Cpath%20d='M6%2021c4-8%208%204%2012-2s6-1%208-5'%20fill='none'%20stroke='%23e8b45a'%20stroke-width='2.4'%20stroke-linecap='round'/%3E%3Ccircle%20cx='25'%20cy='13'%20r='3'%20fill='%23ffd9a0'/%3E%3C/svg%3E" />
 <style>
   :root {
-    --room: #17120e;
-    --room-2: #221a14;
+    --room: #090d1c;
+    --room-2: #192042;
     --warm: #e8b45a;
     --warm-2: #ffd9a0;
     --bone: #efe6d8;
-    --dim: #a99b87;
-    --dimmer: #8f8270;
-    --note: #958875;
+    --dim: #c3c7d8;
+    --dimmer: #e5c497;
+    --note: #a4aac3;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -39,11 +39,11 @@
   .lang {
     position: fixed; top: 16px; right: 16px; z-index: 5; display: flex; gap: 2px;
     border: 1px solid rgba(239, 230, 216, 0.2); border-radius: 999px; padding: 2px;
-    background: rgba(23, 18, 14, 0.6); backdrop-filter: blur(6px);
+    background: #090d1ce6;
   }
   .lang button {
     font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--dim);
-    background: transparent; border: 0; border-radius: 999px; padding: 5px 11px; cursor: pointer;
+    background: transparent; border: 0; border-radius: 999px; padding: 9px 13px; cursor: pointer;
     transition: color 0.2s ease, background 0.2s ease;
   }
   .lang button:hover { color: var(--bone); }
@@ -89,7 +89,38 @@
   .copied { min-height: 1.4em; margin: 0; font-size: 12px; color: var(--warm-2); }
   .copied.manual { color: var(--dim); word-break: break-all; max-width: 30em; user-select: all; }
 
-  .note { position: fixed; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: var(--note); padding: 0 20px; }
+  .note { margin:auto 0 0; text-align:center; font-size:12px; color:var(--note); padding:20px; text-wrap:balance }
+  body { min-height:100dvh; height:auto; display:flex; flex-direction:column }
+  .wrap { flex:1; min-height:0; padding:74px 24px 12px; justify-content:center }
+  .sky {
+    width:100%; position:absolute; top:0; left:0; height:58%;
+    background:url(stardust.webp) center 46% / cover no-repeat;
+    mask-image:linear-gradient(transparent, black 25%, black 70%, transparent);
+    transition:opacity 3s ease;
+  }
+  .wrap[data-view="after"] .sky, .wrap[data-view="locked"] .sky { opacity:.38 }
+  .inner {margin-top:min(39vh,420px); text-wrap:balance}
+  .kicker {color:var(--warm-2); margin-bottom:12px; letter-spacing:.36em}
+  html[lang] h1 {font:normal clamp(52px,7vw,88px)/1 Georgia,serif; letter-spacing:-.04em; margin-bottom:14px}
+  .lede {font-size:clamp(21px,3vw,26px)}
+  .sub {max-width:27em; line-height:1.85}
+  #play {margin-top:24px; background:var(--warm-2); color:#281b10; box-shadow:0 8px 40px #efac4826}
+  #play::before {content:""; display:inline-block; margin-right:12px; border:6px solid transparent; border-right:0; border-left:9px solid currentColor}
+  #play:hover {background:#ffe7bf}
+  .playing {margin-top:1em; font:normal 20px Georgia,serif; text-transform:none; letter-spacing:.04em}
+  .wrap[data-view="playing"] {min-height:85dvh}
+  .wrap[data-view="playing"] .inner {margin-top:48vh}
+  canvas {z-index:1}
+  @media(max-width:680px) {
+    .sky {height:45%;background-size:auto 100%;background-position:48% center;top:5%}
+    .inner {margin-top:34vh}
+    .lang {top:10px;right:12px}
+    .sub {max-width:21em}
+  }
+  @media(max-height:600px) {
+    .sky {height:42%;top:3%;background-size:cover}
+    .inner {margin-top:20vh}
+  }
 
 
   .back-link {
@@ -104,7 +135,7 @@
   @media (prefers-reduced-motion: reduce) {
     canvas, canvas.on, canvas.fading { transition: none; }
     .after, .after.on { transition: none; }
-    .btn { transition: none; }
+    .btn, .sky { transition: none; }
   }
 </style>
 </head>
@@ -117,6 +148,7 @@
 <canvas id="c" aria-hidden="true"></canvas>
 
 <div class="wrap">
+  <div class="sky" aria-hidden="true"></div>
   <div class="inner" id="inner" tabindex="-1"></div>
 </div>
 
@@ -132,7 +164,7 @@
      Bilingual (繁中 / EN, ?lang=zh|en), with a way to pass a listen on.
   ------------------------------------------------------------------ */
 
-  const DUR = 28;            // seconds
+  const DUR = 35;            // four original phrases plus a seven-second coda
   const KEY_STORE = "oneListen.v1";
   const LANG_KEY = "oneListen.lang.v1";
   const $ = id => document.getElementById(id);
@@ -143,9 +175,9 @@
       htmlLang: "zh-Hant",
       title: "One Listen — 只聽一次",
       desc: "One Listen：一首只能聽一次的歌。由瀏覽器即時生成，播完就鎖上。",
-      kicker: "one listen", h1: "One Listen",
+      kicker: "僅此一次", h1: "One Listen",
       lede: "一首只能聽一次的歌。",
-      sub: "這一首是剛剛為你做的，全長 {n} 秒。按下播放，它會為你響一次；播完，就不會再播了。",
+      sub: "留給自己一段安靜的時間。全長 {n} 秒，按下播放就會用掉這一次。中途離開也無法重聽。",
       play: "聽這一次",
       playing: "正在播放 — 僅此一次",
       errorLede: "這個瀏覽器沒辦法播放。",
@@ -155,7 +187,7 @@
       lockedSub: "它響過了，不會再回來——就是這樣，不是我們能放寬的規則。",
       gone: "你可以把一次機會讓給別人。",
       afterBig: "那是唯一的一次。",
-      afterSmall: "不會有別人聽到這一首。",
+      afterSmall: "你還記得最後一個音嗎？",
       afterTiny: "你可以把一次機會讓給別人。",
       share: "把連結傳給別人",
       copied: "連結已複製，傳給那個人吧。",
@@ -168,9 +200,9 @@
       htmlLang: "en",
       title: "One Listen",
       desc: "One Listen: a song that plays once. Composed live in the browser, then locked.",
-      kicker: "one listen", h1: "One Listen",
+      kicker: "僅此一次", h1: "One Listen",
       lede: "A song that plays once.",
-      sub: "This one was made for you just now. It lasts {n} seconds. Press play and it will play; when it ends, it will not play again.",
+      sub: "Take {n} seconds for yourself. Pressing play uses your only listen, even if you leave halfway through.",
       play: "Play it once",
       playing: "playing — once",
       errorLede: "This browser cannot play it.",
@@ -180,7 +212,7 @@
       lockedSub: "It played once. It is not coming back — that is the whole of it, not a rule we could relax.",
       gone: "You can give someone else one of their own.",
       afterBig: "That was the only time.",
-      afterSmall: "Nobody else will hear this one.",
+      afterSmall: "Can you still hear the last note?",
       afterTiny: "You can give someone one listen of their own.",
       share: "Give someone a listen",
       copied: "Link copied — send it to someone.",
@@ -242,8 +274,8 @@
   const ROOT = 220; // A3
 
   // Am – F – C – G, as semitone offsets from A3
-  const CHORDS = [[0, 3, 7], [-4, 0, 3], [-9, -5, -2], [-2, 2, 5]];
-  const BASS   = [-12, -16, -21, -14];
+  const CHORDS = [[0, 3, 7], [-4, 0, 3], [-9, -5, -2], [-2, 2, 5], [0, 3, 7]];
+  const BASS   = [-12, -16, -21, -14, -12];
 
   // two hand-written melodic contours over the 4 chords
   const MELODIES = [
@@ -254,13 +286,16 @@
   function compose(seed) {
     const r = rng(seed);
     const transpose = [-2, -1, 0, 1, 2][(r() * 5) | 0];
-    const melody = MELODIES[(r() * MELODIES.length) | 0];
-    return { transpose, melody };
+    const variant = (r() * MELODIES.length) | 0;
+    const answer = variant === 0
+      ? [[28.65, 7, 1.4], [30.15, 3, 1], [31.55, 0, 2.1]]
+      : [[28.45, 10, 1.3], [30.05, 7, 1.2], [31.55, 12, 2.1]];
+    return { transpose, melody: MELODIES[variant].concat(answer) };
   }
   const PIECE = compose(state.seed);
 
   // ---- audio -------------------------------------------------------
-  let ctx = null, master = null, reverb = null;
+  let ctx = null, master = null, reverb = null, melodySend = null;
 
   function makeImpulse(seconds, decay) {
     const rate = ctx.sampleRate, len = Math.floor(rate * seconds);
@@ -272,12 +307,42 @@
     return buf;
   }
 
+  // A separate send keeps the bass and sustained chords out of the echoes.
+  function melodySpace() {
+    const input = ctx.createGain();
+    const room = ctx.createConvolver();
+    room.buffer = makeImpulse(4, 3.2);
+    const predelay = ctx.createDelay();
+    predelay.delayTime.value = 0.037;
+    const ambience = ctx.createGain();
+    ambience.gain.value = 0.39;
+    input.connect(predelay).connect(room).connect(ambience).connect(master);
+
+    const reflection = ctx.createGain();
+    reflection.gain.value = 0.35;
+    reflection.connect(predelay);
+    [0.32, 0.185, 0.094, 0.044].forEach((level, i) => {
+      const delay = ctx.createDelay(3);
+      delay.delayTime.value = (i + 1) * 0.65625;
+      const tone = ctx.createBiquadFilter();
+      tone.frequency.value = 2200 / (1 + i * 0.5);
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = i % 2 ? 0.66 : -0.66;
+      input.connect(delay).connect(tone).connect(gain).connect(pan).connect(master);
+      pan.connect(reflection);
+    });
+    return input;
+  }
+
   function buildAudio() {
     const AudioCtor = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtor) throw new Error("no Web Audio");
     ctx = new AudioCtor();
     master = ctx.createGain();
     master.gain.value = 0.0001;
+    melodySend = melodySpace();
 
     const lp = ctx.createBiquadFilter();
     lp.type = "lowpass"; lp.frequency.value = 2600;
@@ -304,6 +369,7 @@
       o.connect(f); node = f;
     }
     node.connect(g); g.connect(master);
+    if (type === "triangle") g.connect(melodySend);
     o.start(at); o.stop(at + dur + 0.05);
   }
 
@@ -324,7 +390,8 @@
     });
 
     PIECE.melody.forEach(([t, semi, dur]) => {
-      voice(ROOT * SEMI(semi + tr) * 2, t0 + t, dur + 1.1, "triangle", 0.115, 3200);
+      const peak = t < 28 ? 0.115 : 0.085 - (t - 28) * 0.006;
+      voice(ROOT * SEMI(semi + tr) * 2, t0 + t, dur + 1.1, "triangle", peak, 3200);
     });
 
     master.gain.setValueAtTime(0.0001, t0);
@@ -396,6 +463,7 @@
   }
 
   function render(instant) {
+    inner.parentElement.dataset.view = view;
     const t = COPY[lang];
 
     if (view === "playing") {
