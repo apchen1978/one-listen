@@ -12,6 +12,7 @@ The moment is not the music. It is the hesitation before pressing Play, when the
 
 - Web Audio generates a 35-second piece in the browser from a per-visitor seed, including a seven-second closing answer. Nothing is recorded or streamed.
 - Only the lead feeds the extra four-second room and four alternating, progressively darker echoes.
+- Two opening motifs lead into three independently selected, hand-scored phrases. Soft synthesized plucked strings answer the lead. Unlike the separate Lounge arrangement, the web piece has no drum track.
 - `localStorage` records that the listen was spent, so reloading shows the spent state.
 - The listen is not spent if the browser cannot start audio.
 - `prefers-reduced-motion` is respected: the thread advances without the wave.
